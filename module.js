@@ -136,13 +136,7 @@ Hooks.once("item-piles-ready", async () => {
 	const sf2eData = {
 		...pf2eData,
 
-		"VERSION": "1.1.4",
-
-		// Credsticks are handled as an attribute currency, so we need to hide the underlying items from the pile inventory
-		"ITEM_FILTERS": [
-			...pf2eData.ITEM_FILTERS,
-			{ "path": "system.category", "filters": "credstick" }
-		],
+		"VERSION": "1.1.5",
 
 		// This function is an optional system handler that specifically transforms an item's price into a more unified numeric format
 		"ITEM_COST_TRANSFORMER": (item) => {
@@ -151,20 +145,32 @@ Hooks.once("item-piles-ready", async () => {
 			return copperValue / 10;
 		},
 
-		// This function is an optional system handler that handles attribute changes that can't be saved with a regular update.
-		// The credits path is not part of the actor schema, so apply it through the SF2e inventory API so it is properly handled.
-		"ATTRIBUTE_UPDATE_HANDLER": async (document, changes) => {
-			if (!(SF2E_CREDITS_PATH in changes) || !document.inventory) return changes;
+		// Handle credsticks as a currency holder, which is an item that holds a currency in its quantity.
+		"CURRENCY_HOLDERS": [{
+			id: "credstick",
+			name: "Credstick",
+			filter: [{ path: "type", filters: "treasure" }, { path: "system.category", filters: "credstick" }],
+			currencies: {
+				[SF2E_CREDITS_PATH]: { path: "system.price.value.sp", exclusive: true }
+			},
+			receive: [SF2E_CREDITS_PATH],
+			createItem: {
+				name: "Credstick",
+				type: "treasure",
+				img: "icons/sundries/gaming/playing-cards-grey.webp",
+				system: {
+					slug: "credstick",
+					category: "credstick",
+					bulk: { value: 0 },
+					price: { value: {}, per: 1 },
+					quantity: 1
+				}
+			},
+			deleteWhenEmpty: true,
+			hidden: true
+		}],
 
-			const delta = Math.max(0, Math.floor(Number(changes[SF2E_CREDITS_PATH]) || 0)) - document.inventory.currency.credits;
-			if (delta > 0) await document.inventory.addCurrency({ credits: delta });
-			else if (delta < 0) await document.inventory.removeCurrency({ credits: -delta }, { byValue: false });
-
-			delete changes[SF2E_CREDITS_PATH];
-			return changes;
-		},
-
-		// SF2e stores credits as the price of credstick items, so they are exposed as an attribute instead
+		// Credits are an attribute currency held on credsticks
 		"CURRENCIES": [
 			{
 				type: "attribute",
@@ -207,23 +213,9 @@ Hooks.once("item-piles-ready", async () => {
 		await game.itempiles.API.addSystemIntegration(pf2eData);
 	}
 	else if (game.system.id === 'sf2e') {
-		registerSf2eCredstickDropMessage();
 		await game.itempiles.API.addSystemIntegration(sf2eData);
 	}
 });
 
-// Credsticks are hidden by the item filters so they do not show up in merchant inventories, but this also stops them from
-// being dropped. Rather than Item Piles' generic "You cannot drop" error, this gives a bespoke notification to inform
-// players how to place credits into a pile instead.
-function registerSf2eCredstickDropMessage() {
-	Hooks.on("item-piles-preDropItemDetermined", (source, target, itemData) => {
-		if (game.user.isGM) return;
-		const item = itemData?.item;
-		if (item?.type !== "treasure" || item.system?.category !== "credstick") return;
-		ui.notifications.warn("Credsticks can't be dropped into an Item Pile. To place credits into an item pile, open the pile and click \"Add currency\".");
-		return false;
-	});
-}
-
-// SF2e exposes the actor's total credits through this inventory getter, which is used as the credits attribute currency
+// SF2e's getter for the actor's total credits, but Item Piles shouldn't write to this value directly
 const SF2E_CREDITS_PATH = "inventory.currency.credits";
