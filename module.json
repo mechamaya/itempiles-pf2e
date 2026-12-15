@@ -1,7 +1,7 @@
 {
   "id": "itempiles-pf2e",
-  "title": "Item Piles: PF2e",
-  "description": "This module adds support for the PF2e system within the Item Piles module",
+  "title": "Item Piles: PF2e/SF2e",
+  "description": "This module adds support for the PF2e and SF2e systems within the Item Piles module",
   "version": "2.0.0",
   "compatibility": {
     "minimum": "13",
