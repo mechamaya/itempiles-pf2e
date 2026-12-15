@@ -1,8 +1,8 @@
 Hooks.once("item-piles-ready", async () => {
 
-	const data = {
+	const pf2eData = {
 
-		"VERSION": "1.0.5",
+		"VERSION": "1.0.10",
 
 		// The actor class type is the type of actor that will be used for the default item pile actor that is created on first item drop.
 		"ACTOR_CLASS_TYPE": "loot",
@@ -133,5 +133,86 @@ Hooks.once("item-piles-ready", async () => {
 		"SYSTEM_HOOKS": () => {}
 	}
 
-	await game.itempiles.API.addSystemIntegration(data);
+	const sf2eData = {
+		...pf2eData,
+
+		"VERSION": "1.1.6",
+
+		// This function is an optional system handler that specifically transforms an item's price into a more unified numeric format
+		"ITEM_COST_TRANSFORMER": (item) => {
+			const itemCost = foundry.utils.getProperty(item, "system.price");
+			const { copperValue } = new game.pf2e.Coins(itemCost?.value ?? {});
+			return copperValue / 10;
+		},
+
+		// Handle credsticks as a currency holder, which is an item that holds a currency in its quantity.
+		"CURRENCY_HOLDERS": [{
+			id: "credstick",
+			name: "Credstick",
+			filter: [{ path: "type", filters: "treasure" }, { path: "system.category", filters: "credstick" }],
+			createItem: {
+				name: "Credstick",
+				type: "treasure",
+				img: "icons/sundries/gaming/playing-cards-grey.webp",
+				system: {
+					slug: "credstick",
+					category: "credstick",
+					bulk: { value: 0 },
+					price: { value: {}, per: 1 },
+					quantity: 1
+				}
+			},
+			deleteWhenEmpty: true,
+			playersCreate: true,
+			notSoldByMerchants: true,
+			notBoughtByMerchants: true
+		}],
+
+		// Credits are an attribute currency held on credsticks
+		"CURRENCIES": [
+			{
+				type: "attribute",
+				name: "Credits",
+				img: "icons/sundries/gaming/playing-cards-grey.webp",
+				abbreviation: "{#}cr",
+				data: {
+					key: "credits",
+				},
+				// SF2e keeps a credstick's credits as silver in its price
+				stores: [{ on: "holder", holder: "credstick", path: "system.price.value.sp" }],
+				primary: true,
+				exchangeRate: 1
+			},
+			{
+				type: "item",
+				name: "UPBs",
+				img: "systems/sf2e/icons/equipment/treasure/currency/upb.webp",
+				abbreviation: "{#}upb",
+				data: {
+					item: {
+						name: "UPB",
+						type: "treasure",
+						img: "systems/sf2e/icons/equipment/treasure/currency/upb.webp",
+						system: {
+							slug: "upb",
+							category: "material",
+							bulk: { value: 1 },
+							price: { value: { sp: 1 }, per: 1 },
+							quantity: 1
+						}
+					}
+				},
+				primary: false,
+				exchangeRate: 1
+			}
+		],
+		"CURRENCY_DECIMAL_DIGITS": 1
+	}
+
+	if (game.system.id === 'pf2e') {
+		await game.itempiles.API.addSystemIntegration(pf2eData);
+	}
+	else if (game.system.id === 'sf2e') {
+		await game.itempiles.API.addSystemIntegration(sf2eData);
+	}
 });

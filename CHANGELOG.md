@@ -1,3 +1,10 @@
+# v2.0.0
+- Finally, added SF2e support!
+- Requires ItemPiles 3.4.0 which is vital as it adds support for CURRENCY_HOLDERS
+    - This allows credsticks to actually work properly in piles and merchants
+- Merchants should now support SF2e currencies, including using Credsticks/Credits or UBPs to purchase.
+    - If you don't want a merchant to accept UPBs as currency, you can edit that merchant's currency configuration.
+
 # v1.1.0
 - Verified for v14 compatibility.
 - Core Item Piles has dropped support for v12, so I have has as well.
