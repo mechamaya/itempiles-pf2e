@@ -136,7 +136,7 @@ Hooks.once("item-piles-ready", async () => {
 	const sf2eData = {
 		...pf2eData,
 
-		"VERSION": "1.1.5",
+		"VERSION": "1.1.6",
 
 		// This function is an optional system handler that specifically transforms an item's price into a more unified numeric format
 		"ITEM_COST_TRANSFORMER": (item) => {
@@ -150,10 +150,6 @@ Hooks.once("item-piles-ready", async () => {
 			id: "credstick",
 			name: "Credstick",
 			filter: [{ path: "type", filters: "treasure" }, { path: "system.category", filters: "credstick" }],
-			currencies: {
-				[SF2E_CREDITS_PATH]: { path: "system.price.value.sp", exclusive: true }
-			},
-			receive: [SF2E_CREDITS_PATH],
 			createItem: {
 				name: "Credstick",
 				type: "treasure",
@@ -167,7 +163,9 @@ Hooks.once("item-piles-ready", async () => {
 				}
 			},
 			deleteWhenEmpty: true,
-			hidden: true
+			playersCreate: true,
+			notSoldByMerchants: true,
+			notBoughtByMerchants: true
 		}],
 
 		// Credits are an attribute currency held on credsticks
@@ -178,8 +176,10 @@ Hooks.once("item-piles-ready", async () => {
 				img: "icons/sundries/gaming/playing-cards-grey.webp",
 				abbreviation: "{#}cr",
 				data: {
-					path: SF2E_CREDITS_PATH,
+					key: "credits",
 				},
+				// SF2e keeps a credstick's credits as silver in its price
+				stores: [{ on: "holder", holder: "credstick", path: "system.price.value.sp" }],
 				primary: true,
 				exchangeRate: 1
 			},
@@ -216,6 +216,3 @@ Hooks.once("item-piles-ready", async () => {
 		await game.itempiles.API.addSystemIntegration(sf2eData);
 	}
 });
-
-// SF2e's getter for the actor's total credits, but Item Piles shouldn't write to this value directly
-const SF2E_CREDITS_PATH = "inventory.currency.credits";
